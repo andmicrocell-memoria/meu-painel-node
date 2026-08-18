@@ -37,6 +37,10 @@ let pendingAttachments = [];
 function scrollChatToBottom() {
   requestAnimationFrame(() => {
     chatLog.scrollTop = chatLog.scrollHeight;
+    const lastMessage = chatLog.lastElementChild;
+    if (lastMessage && typeof lastMessage.scrollIntoView === "function") {
+      lastMessage.scrollIntoView({ block: "end" });
+    }
   });
 }
 

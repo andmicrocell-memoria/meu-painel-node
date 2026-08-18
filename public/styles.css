@@ -112,11 +112,13 @@ h1 {
 .chat-panel {
   margin-top: 1rem;
   animation-delay: 0.16s;
+  overflow: hidden;
 }
 
 .chat-shell {
-  display: grid;
-  grid-template-rows: minmax(320px, 52vh) auto auto;
+  display: flex;
+  flex-direction: column;
+  height: clamp(430px, 62vh, 700px);
   gap: 0.75rem;
 }
 
@@ -336,6 +338,8 @@ button:disabled {
   display: grid;
   align-content: start;
   gap: 0.65rem;
+  min-height: 0;
+  flex: 1;
   overflow-y: auto;
   padding-right: 0.25rem;
 }
@@ -456,6 +460,6 @@ button:disabled {
   }
 
   .chat-shell {
-    grid-template-rows: minmax(280px, 46vh) auto auto;
+    height: clamp(380px, 58vh, 620px);
   }
 }
