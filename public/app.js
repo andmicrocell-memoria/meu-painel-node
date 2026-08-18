@@ -12,9 +12,9 @@ const savePromptButton = document.getElementById("save-prompt");
 const tokenInput = document.getElementById("panel-token");
 const saveTokenButton = document.getElementById("save-token");
 const clearChatButton = document.getElementById("clear-chat");
-const attachmentInput = document.getElementById("attachment-input");
-const attachFileButton = document.getElementById("attach-file");
-const attachmentList = document.getElementById("attachment-list");
+let attachmentInput = document.getElementById("attachment-input");
+let attachFileButton = document.getElementById("attach-file");
+let attachmentList = document.getElementById("attachment-list");
 
 const HISTORY_KEY = "agent_chat_history_v2";
 const MODE_KEY = "agent_operator_mode_v2";
@@ -34,7 +34,57 @@ const PROFILE_PROMPTS = {
 let history = [];
 let pendingAttachments = [];
 
+function ensureAttachmentControls() {
+  if (!chatForm) return;
+
+  const inputRow = chatForm.querySelector(".input-row");
+  if (!inputRow) return;
+
+  let controls = chatForm.querySelector(".chat-controls");
+
+  if (!controls) {
+    controls = document.createElement("div");
+    controls.className = "chat-controls";
+    inputRow.append(controls);
+  }
+
+  if (!attachmentInput) {
+    attachmentInput = document.createElement("input");
+    attachmentInput.id = "attachment-input";
+    attachmentInput.type = "file";
+    attachmentInput.multiple = true;
+    attachmentInput.hidden = true;
+    controls.prepend(attachmentInput);
+  }
+
+  if (!attachFileButton) {
+    attachFileButton = document.createElement("button");
+    attachFileButton.id = "attach-file";
+    attachFileButton.type = "button";
+    attachFileButton.className = "ghost attach-btn";
+    attachFileButton.textContent = "Anexar arquivos";
+    controls.prepend(attachFileButton);
+  }
+
+  if (!chatForm.querySelector("button[type='submit']")) {
+    const sendButton = document.createElement("button");
+    sendButton.type = "submit";
+    sendButton.textContent = "Enviar";
+    controls.append(sendButton);
+  }
+
+  if (!attachmentList) {
+    attachmentList = document.createElement("div");
+    attachmentList.id = "attachment-list";
+    attachmentList.className = "attachment-list";
+    attachmentList.setAttribute("aria-live", "polite");
+    inputRow.append(attachmentList);
+  }
+}
+
 function scrollChatToBottom() {
+  if (!chatLog) return;
+
   requestAnimationFrame(() => {
     chatLog.scrollTop = chatLog.scrollHeight;
     const lastMessage = chatLog.lastElementChild;
@@ -102,6 +152,8 @@ async function parseAttachment(file) {
 }
 
 function renderPendingAttachments() {
+  if (!attachmentList) return;
+
   attachmentList.innerHTML = "";
 
   for (const [index, file] of pendingAttachments.entries()) {
@@ -122,7 +174,9 @@ function renderPendingAttachments() {
 
 function clearPendingAttachments() {
   pendingAttachments = [];
-  attachmentInput.value = "";
+  if (attachmentInput) {
+    attachmentInput.value = "";
+  }
   renderPendingAttachments();
 }
 
@@ -390,7 +444,7 @@ async function loadStatus() {
   }
 }
 
-chatForm.addEventListener("submit", async (event) => {
+chatForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
 
   const message = messageInput.value.trim();
@@ -452,7 +506,7 @@ chatForm.addEventListener("submit", async (event) => {
   }
 });
 
-quickActions.addEventListener("click", (event) => {
+quickActions?.addEventListener("click", (event) => {
   const target = event.target.closest("button.quick[data-command]");
   if (!target) return;
 
@@ -460,51 +514,64 @@ quickActions.addEventListener("click", (event) => {
   messageInput.focus();
 });
 
-attachFileButton.addEventListener("click", () => {
-  attachmentInput.click();
-});
-
-attachmentInput.addEventListener("change", async () => {
-  const selected = Array.from(attachmentInput.files || []);
-  if (!selected.length) return;
-
-  const slots = Math.max(0, MAX_ATTACHMENTS - pendingAttachments.length);
-  if (slots === 0) {
-    addMessage("meta", `Limite de ${MAX_ATTACHMENTS} anexos por mensagem.`);
-    return;
+function bindAttachmentEvents() {
+  if (attachFileButton && !attachFileButton.dataset.bound) {
+    attachFileButton.addEventListener("click", () => {
+      if (attachmentInput) {
+        attachmentInput.click();
+      }
+    });
+    attachFileButton.dataset.bound = "1";
   }
 
-  const filesToProcess = selected.slice(0, slots);
-  const parsed = await Promise.all(filesToProcess.map((file) => parseAttachment(file)));
+  if (attachmentInput && !attachmentInput.dataset.bound) {
+    attachmentInput.addEventListener("change", async () => {
+      const selected = Array.from(attachmentInput.files || []);
+      if (!selected.length) return;
 
-  for (const file of parsed) {
-    if (file.skipped) {
-      addMessage("meta", file.reason || `Arquivo ${file.name} ignorado.`);
-      continue;
-    }
-    pendingAttachments.push(file);
+      const slots = Math.max(0, MAX_ATTACHMENTS - pendingAttachments.length);
+      if (slots === 0) {
+        addMessage("meta", `Limite de ${MAX_ATTACHMENTS} anexos por mensagem.`);
+        return;
+      }
+
+      const filesToProcess = selected.slice(0, slots);
+      const parsed = await Promise.all(filesToProcess.map((file) => parseAttachment(file)));
+
+      for (const file of parsed) {
+        if (file.skipped) {
+          addMessage("meta", file.reason || `Arquivo ${file.name} ignorado.`);
+          continue;
+        }
+        pendingAttachments.push(file);
+      }
+
+      if (selected.length > slots) {
+        addMessage("meta", `Apenas ${MAX_ATTACHMENTS} anexos sao permitidos por envio.`);
+      }
+
+      renderPendingAttachments();
+      attachmentInput.value = "";
+    });
+    attachmentInput.dataset.bound = "1";
   }
 
-  if (selected.length > slots) {
-    addMessage("meta", `Apenas ${MAX_ATTACHMENTS} anexos sao permitidos por envio.`);
+  if (attachmentList && !attachmentList.dataset.bound) {
+    attachmentList.addEventListener("click", (event) => {
+      const target = event.target.closest("button.attachment-remove[data-index]");
+      if (!target) return;
+
+      const index = Number(target.dataset.index);
+      if (!Number.isInteger(index) || index < 0) return;
+
+      pendingAttachments.splice(index, 1);
+      renderPendingAttachments();
+    });
+    attachmentList.dataset.bound = "1";
   }
+}
 
-  renderPendingAttachments();
-  attachmentInput.value = "";
-});
-
-attachmentList.addEventListener("click", (event) => {
-  const target = event.target.closest("button.attachment-remove[data-index]");
-  if (!target) return;
-
-  const index = Number(target.dataset.index);
-  if (!Number.isInteger(index) || index < 0) return;
-
-  pendingAttachments.splice(index, 1);
-  renderPendingAttachments();
-});
-
-saveTokenButton.addEventListener("click", () => {
+saveTokenButton?.addEventListener("click", () => {
   const token = tokenInput.value.trim();
 
   if (token) {
@@ -518,7 +585,7 @@ saveTokenButton.addEventListener("click", () => {
   }
 });
 
-savePromptButton.addEventListener("click", () => {
+savePromptButton?.addEventListener("click", () => {
   const basePrompt = basePromptInput.value.trim();
 
   if (hasRigidPromptTemplate(basePrompt)) {
@@ -534,7 +601,7 @@ savePromptButton.addEventListener("click", () => {
   pushHistory("meta", text);
 });
 
-operatorModeInput.addEventListener("change", () => {
+operatorModeInput?.addEventListener("change", () => {
   localStorage.setItem(MODE_KEY, operatorModeInput.checked ? "on" : "off");
   const text = operatorModeInput.checked
     ? "Modo operador ativado."
@@ -543,7 +610,7 @@ operatorModeInput.addEventListener("change", () => {
   pushHistory("meta", text);
 });
 
-agentProfileInput.addEventListener("change", () => {
+agentProfileInput?.addEventListener("change", () => {
   localStorage.setItem(PROFILE_KEY, agentProfileInput.value);
   const labelByValue = {
     support: "Suporte",
@@ -556,7 +623,7 @@ agentProfileInput.addEventListener("change", () => {
   pushHistory("meta", text);
 });
 
-clearChatButton.addEventListener("click", () => {
+clearChatButton?.addEventListener("click", () => {
   history = [];
   persistHistory();
   renderHistory();
@@ -564,7 +631,7 @@ clearChatButton.addEventListener("click", () => {
   pushHistory("meta", "Historico do chat limpo.");
 });
 
-chatLog.addEventListener("click", async (event) => {
+chatLog?.addEventListener("click", async (event) => {
   const target = event.target.closest("button.feedback-btn");
   if (!target) return;
 
@@ -594,6 +661,8 @@ chatLog.addEventListener("click", async (event) => {
   }
 });
 
+ensureAttachmentControls();
+bindAttachmentEvents();
 loadTokenAndMode();
 loadHistory();
 loadStatus();
