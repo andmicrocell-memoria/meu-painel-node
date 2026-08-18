@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Andmicrocell | Operational Center</title>
+    <title>Andmicrocell | Centro Operacional</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -20,39 +20,81 @@
     <main class="layout">
       <header class="hero">
         <p class="kicker">Andmicrocell</p>
-        <h1>Operational Center</h1>
+        <h1>Centro Operacional</h1>
         <p class="subtitle">
-          One place to orchestrate site, robot, and AI decisions with Gemini 2.5 Flash.
+          Um painel para orquestrar site, robos e decisoes com IA Gemini 2.5 Flash.
         </p>
       </header>
 
       <section class="panel status-panel">
-        <h2>System Status</h2>
+        <h2>Status do Sistema</h2>
         <div class="status-grid">
           <article>
-            <span class="label">Server</span>
-            <strong id="server-status">Checking...</strong>
+            <span class="label">Servidor</span>
+            <strong id="server-status">Verificando...</strong>
           </article>
           <article>
             <span class="label">Model</span>
             <strong id="model-name">-</strong>
           </article>
           <article>
-            <span class="label">Gemini Key</span>
-            <strong id="gemini-status">Checking...</strong>
+            <span class="label">Chave Gemini</span>
+            <strong id="gemini-status">Verificando...</strong>
           </article>
         </div>
       </section>
 
       <section class="panel chat-panel">
-        <h2>AI Command Console</h2>
+        <h2>Central da Agente IA</h2>
+        <div class="toolbar">
+          <label class="switch" for="operator-mode">
+            <input type="checkbox" id="operator-mode" checked />
+            <span>Modo operador</span>
+          </label>
+
+          <div class="profile-box">
+            <label for="agent-profile">Perfil da agente</label>
+            <select id="agent-profile">
+              <option value="support">Suporte</option>
+              <option value="technical">Tecnico</option>
+              <option value="management">Gestao</option>
+            </select>
+          </div>
+
+          <div class="prompt-box">
+            <label for="base-prompt">Prompt base</label>
+            <textarea id="base-prompt" rows="3" placeholder="Defina instrucoes permanentes para a agente..."></textarea>
+            <button id="save-prompt" type="button" class="ghost">Salvar prompt</button>
+          </div>
+
+          <div class="token-box">
+            <input id="panel-token" type="password" placeholder="Token do painel (opcional)" />
+            <button id="save-token" type="button" class="ghost">Salvar token</button>
+          </div>
+        </div>
+
+        <div class="quick-actions" id="quick-actions">
+          <button type="button" class="quick" data-command="Verifique o status dos robos e resuma os problemas criticos.">Status dos robos</button>
+          <button type="button" class="quick" data-command="Crie um plano de acao em 5 passos para as prioridades de hoje.">Plano de acao</button>
+          <button type="button" class="quick" data-command="Analise os riscos da integracao entre site e robos nesta semana.">Analise de risco</button>
+          <button type="button" class="quick" data-command="Gere uma resposta de suporte objetiva para os incidentes atuais.">Resposta de suporte</button>
+        </div>
+
         <form id="chat-form">
-          <label for="message">Command or question</label>
+          <label for="message">Comando ou pergunta</label>
           <div class="input-row">
-            <textarea id="message" rows="4" placeholder="Example: Create an action plan to sync robot telemetry with website events."></textarea>
-            <button type="submit">Send</button>
+            <textarea id="message" rows="4" placeholder="Exemplo: Crie um plano para sincronizar telemetria dos robos com eventos do site."></textarea>
+            <div class="chat-controls">
+              <input id="attachment-input" type="file" multiple hidden />
+              <button id="attach-file" type="button" class="ghost attach-btn">Anexar arquivos</button>
+              <button type="submit">Enviar</button>
+            </div>
+            <div id="attachment-list" class="attachment-list" aria-live="polite"></div>
           </div>
         </form>
+        <div class="log-actions">
+          <button id="clear-chat" type="button" class="ghost">Limpar historico</button>
+        </div>
         <div id="chat-log" class="chat-log" aria-live="polite"></div>
       </section>
     </main>
