@@ -34,6 +34,12 @@ const PROFILE_PROMPTS = {
 let history = [];
 let pendingAttachments = [];
 
+function scrollChatToBottom() {
+  requestAnimationFrame(() => {
+    chatLog.scrollTop = chatLog.scrollHeight;
+  });
+}
+
 function formatBytes(bytes) {
   if (!Number.isFinite(bytes) || bytes < 0) return "0 B";
   if (bytes < 1024) return `${bytes} B`;
@@ -155,7 +161,7 @@ function addMessage(role, content, options = {}) {
   }
 
   chatLog.append(item);
-  chatLog.scrollTop = chatLog.scrollHeight;
+  scrollChatToBottom();
 
   return item;
 }
@@ -184,6 +190,8 @@ function renderHistory() {
       }
     }
   }
+
+  scrollChatToBottom();
 }
 
 function loadHistory() {
@@ -390,7 +398,7 @@ chatForm.addEventListener("submit", async (event) => {
   pushHistory("user", outgoingMessage);
   messageInput.value = "";
 
-  const submitButton = chatForm.querySelector("button");
+  const submitButton = chatForm.querySelector("button[type='submit']");
   submitButton.disabled = true;
 
   try {

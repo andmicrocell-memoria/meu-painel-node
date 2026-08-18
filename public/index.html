@@ -80,22 +80,26 @@
           <button type="button" class="quick" data-command="Gere uma resposta de suporte objetiva para os incidentes atuais.">Resposta de suporte</button>
         </div>
 
-        <form id="chat-form">
-          <label for="message">Comando ou pergunta</label>
-          <div class="input-row">
-            <textarea id="message" rows="4" placeholder="Exemplo: Crie um plano para sincronizar telemetria dos robos com eventos do site."></textarea>
-            <div class="chat-controls">
-              <input id="attachment-input" type="file" multiple hidden />
-              <button id="attach-file" type="button" class="ghost attach-btn">Anexar arquivos</button>
-              <button type="submit">Enviar</button>
+        <div class="chat-shell">
+          <div id="chat-log" class="chat-log" aria-live="polite"></div>
+
+          <form id="chat-form">
+            <label for="message">Comando ou pergunta</label>
+            <div class="input-row">
+              <textarea id="message" rows="4" placeholder="Exemplo: Crie um plano para sincronizar telemetria dos robos com eventos do site."></textarea>
+              <div class="chat-controls">
+                <input id="attachment-input" type="file" multiple hidden />
+                <button id="attach-file" type="button" class="ghost attach-btn">Anexar arquivos</button>
+                <button type="submit">Enviar</button>
+              </div>
+              <div id="attachment-list" class="attachment-list" aria-live="polite"></div>
             </div>
-            <div id="attachment-list" class="attachment-list" aria-live="polite"></div>
+          </form>
+
+          <div class="log-actions">
+            <button id="clear-chat" type="button" class="ghost">Limpar historico</button>
           </div>
-        </form>
-        <div class="log-actions">
-          <button id="clear-chat" type="button" class="ghost">Limpar historico</button>
         </div>
-        <div id="chat-log" class="chat-log" aria-live="polite"></div>
       </section>
     </main>
 
